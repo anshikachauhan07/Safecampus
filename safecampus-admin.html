@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>SafeCampus — Admin Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+:root {
+  --bg: #07090e;
+  --surface: #0e1118;
+  --surface2: #141820;
+  --surface3: #1c2130;
+  --border: #1e2433;
+  --border2: #252d40;
+  --accent: #ef4444;
+  --blue: #3b82f6;
+  --green: #22c55e;
+  --yellow: #eab308;
+  --orange: #f97316;
+  --purple: #a855f7;
+  --text: #e2e8f0;
+  --muted: #64748b;
+  --muted2: #94a3b8;
+  --font: 'Space Grotesk', sans-serif;
+  --mono: 'JetBrains Mono', monospace;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--bg); color: var(--text); font-family: var(--font); min-height: 100vh; display: flex; flex-direction: column; }
+
+/* LOGIN */
+.login-overlay {
+  position: fixed; inset: 0;
+  background: var(--bg);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 200;
+  padding: 20px;
+}
+.login-box {
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: 16px;
+  padding: 36px 32px;
+  width: 100%; max-width: 380px;
+  text-align: center;
+}
+.login-icon { font-size: 40px; margin-bottom: 12px; }
+.login-title { font-size: 22px; font-weight: 700; margin-bottom: 6px; }
+.login-sub { font-size: 13px; color: var(--muted2); margin-bottom: 24px; }
+.login-box input {
+  width: 100%; padding: 12px 16px;
+  background: var(--surface2); border: 1px solid var(--border2);
+  border-radius: 8px; color: var(--text);
+  font-family: var(--font); font-size: 14px;
+  outline: none; margin-bottom: 12px;
+  transition: border-color 0.2s;
+}
+.login-box input:focus { border-color: var(--blue); }
+.login-btn {
+  width: 100%; padding: 12px;
+  background: var(--blue); border: none; border-radius: 8px;
+  color: white; font-family: var(--font); font-size: 15px; font-weight: 600;
+  cursor: pointer; transition: all 0.2s;
+}
+.login-btn:hover { background: #2563eb; }
+.login-hint { margin-top: 12px; font-size: 11px; color: var(--muted); font-family: var(--mono); }
+.login-error { color: var(--accent); font-size: 12px; margin-top: 8px; display: none; }
+
+/* LAYOUT */
+.sidebar {
+  width: 220px; background: var(--surface);
+  border-right: 1px solid var(--border);
+  height: 100vh; position: fixed; left: 0; top: 0;
+  display: flex; flex-direction: column;
+  padding: 20px 0;
+  z-index: 10;
+}
+.main {
+  margin-left: 220px;
+  padding: 24px;
+  min-height: 100vh;
+}
+.logo-side {
+  padding: 0 20px 20px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 16px;
+}
+.logo-side .lname { font-size: 16px; font-weight: 700; }
+.logo-side .lname span { color: var(--accent); }
+.logo-side .lsub { font-size: 10px; color: var(--muted); font-family: var(--mono); margin-top: 2px; }
+.nav-link {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 20px;
+  color: var(--muted2); font-size: 13px; font-weight: 500;
+  cursor: pointer; border: none; background: none; width: 100%;
+  text-align: left; transition: all 0.15s;
+  border-radius: 0;
+  position: relative;
+}
+.nav-link .ico { font-size: 16px; }
+.nav-link:hover { color: var(--text); background: var(--surface2); }
+.nav-link.active { color: var(--text); background: var(--surface2); }
+.nav-link.active::before {
+  content: '';
+  position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
+  background: var(--blue); border-radius: 0 2px 2px 0;
+}
+.badge-count {
+  margin-left: auto;
+  background: var(--accent); color: white;
+  font-size: 10px; font-weight: 700;
+  padding: 2px 7px; border-radius: 10px;
+  font-family: var(--mono);
+}
+.sidebar-footer {
+  margin-top: auto;
+  padding: 16px 20px;
+  border-top: 1px solid var(--border);
+  font-size: 11px; color: var(--muted);
+}
+.admin-info { display: flex; align-items: center; gap: 8px; }
+.admin-avatar {
+  width: 30px; height: 30px; border-radius: 50%;
+  background: var(--blue); display: flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 700;
+}
+
+/* PANELS */
+.panel { display: none; }
+.panel.active { display: block; }
+.page-title {
+  font-size: 22px; font-weight: 700; margin-bottom: 4px;
+  letter-spacing: -0.5px;
+}
+.page-sub { font-size: 13px; color: var(--muted2); margin-bottom: 24px; }
+
+/* STAT CARDS */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+  margin-bottom: 24px;
+}
+.stat-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 18px;
+  position: relative;
+  overflow: hidden;
+}
+.stat-card::before {
+  content: '';
+  position: absolute; top: 0; left: 0; right: 0; height: 2px;
+}
+.stat-card.red::before { background: var(--accent); }
+.stat-card.blue::before { background: var(--blue); }
+.stat-card.green::before { background: var(--green); }
+.stat-card.yellow::before { background: var(--yellow); }
+.stat-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; font-family: var(--mono); }
+.stat-val { font-size: 32px; font-weight: 700; line-height: 1; }
+.stat-val.red { color: var(--accent); }
+.stat-val.blue { color: var(--blue); }
+.stat-val.green { color: var(--green); }
+.stat-val.yellow { color: var(--yellow); }
+.stat-sub { font-size: 11px; color: var(--muted2); margin-top: 6px; }
+
+/* CHARTS */
+.charts-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 24px; }
+.chart-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 12px; padding: 20px;
+}
+.chart-title { font-size: 13px; font-weight: 600; margin-bottom: 16px; color: var(--muted2); text-transform: uppercase; letter-spacing: 0.5px; }
+
+/* REPORTS TABLE */
+.section-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 12px; overflow: hidden;
+}
+.section-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border);
+}
+.section-header-title { font-size: 14px; font-weight: 600; }
+.filter-row {
+  display: flex; gap: 8px; align-items: center;
+}
+.filter-select {
+  padding: 6px 10px;
+  background: var(--surface2); border: 1px solid var(--border2);
+  border-radius: 6px; color: var(--muted2);
+  font-family: var(--font); font-size: 12px; outline: none;
+}
+.filter-select:focus { border-color: var(--blue); }
+
+/* Table */
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+thead tr { background: var(--surface2); }
+th { padding: 10px 16px; text-align: left; font-size: 11px; color: var(--muted); font-weight: 500; text-transform: uppercase; letter-spacing: 0.4px; white-space: nowrap; }
+td { padding: 13px 16px; font-size: 13px; border-top: 1px solid var(--border); vertical-align: top; }
+tr:hover td { background: rgba(255,255,255,0.02); }
+.type-chip {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 9px; border-radius: 6px;
+  font-size: 11px; font-weight: 600;
+  background: var(--surface2);
+}
+.status-pill {
+  padding: 3px 10px; border-radius: 12px; font-size: 11px; font-weight: 600; font-family: var(--mono);
+  cursor: pointer; border: none;
+  transition: all 0.15s;
+}
+.sp-pending { background: rgba(234,179,8,0.12); color: var(--yellow); border: 1px solid rgba(234,179,8,0.3); }
+.sp-review { background: rgba(59,130,246,0.12); color: var(--blue); border: 1px solid rgba(59,130,246,0.3); }
+.sp-resolved { background: rgba(34,197,94,0.1); color: var(--green); border: 1px solid rgba(34,197,94,0.25); }
+.sp-escalated { background: rgba(239,68,68,0.12); color: var(--accent); border: 1px solid rgba(239,68,68,0.3); }
+
+.sev-badge {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 24px; height: 24px; border-radius: 50%;
+  font-size: 11px; font-weight: 700;
+}
+.s1 { background: rgba(34,197,94,0.15); color: var(--green); }
+.s2 { background: rgba(234,179,8,0.12); color: var(--yellow); }
+.s3 { background: rgba(249,115,22,0.12); color: var(--orange); }
+.s4 { background: rgba(239,68,68,0.12); color: var(--accent); }
+.s5 { background: rgba(239,68,68,0.2); color: #ff4444; box-shadow: 0 0 8px rgba(255,0,0,0.2); }
+
+.desc-cell { max-width: 200px; color: var(--muted2); line-height: 1.4; }
+.action-btn {
+  padding: 4px 10px; border-radius: 5px; font-size: 11px; font-weight: 600;
+  cursor: pointer; border: 1px solid var(--border2); background: var(--surface2);
+  color: var(--muted2); font-family: var(--font); transition: all 0.15s;
+  margin-right: 4px; margin-bottom: 4px;
+}
+.action-btn:hover { border-color: var(--blue); color: var(--blue); }
+.action-btn.danger:hover { border-color: var(--accent); color: var(--accent); }
+.action-btn.success:hover { border-color: var(--green); color: var(--green); }
+.token-text { font-family: var(--mono); font-size: 10px; color: var(--muted); }
+.ai-tag-label {
+  display: inline-flex; align-items: center; gap: 3px;
+  padding: 2px 7px; border-radius: 4px;
+  font-size: 10px; font-family: var(--mono);
+  background: rgba(168,85,247,0.1); color: #c084fc;
+  border: 1px solid rgba(168,85,247,0.2);
+}
+
+/* HEATMAP */
+.heatmap-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+  padding: 20px;
+}
+.heatmap-cell {
+  padding: 14px 16px;
+  border-radius: 10px;
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.2s;
+  cursor: pointer;
+}
+.heatmap-cell:hover { transform: scale(1.03); }
+.hm-loc { font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+.hm-count { font-size: 28px; font-weight: 700; }
+.hm-label { font-size: 10px; opacity: 0.7; margin-top: 2px; }
+
+/* SOS ALERT */
+.sos-alert {
+  background: linear-gradient(135deg, rgba(239,68,68,0.12), rgba(239,68,68,0.06));
+  border: 1px solid rgba(239,68,68,0.4);
+  border-radius: 12px; padding: 16px 20px;
+  margin-bottom: 20px;
+  display: flex; align-items: center; gap: 14px;
+  animation: alertPulse 2s ease-in-out infinite;
+}
+@keyframes alertPulse { 0%,100%{box-shadow:0 0 0 0 rgba(239,68,68,0.2)} 50%{box-shadow:0 0 0 8px rgba(239,68,68,0)} }
+.sos-alert-ico { font-size: 28px; }
+.sos-alert-text strong { display: block; font-size: 15px; font-weight: 700; color: var(--accent); }
+.sos-alert-text span { font-size: 12px; color: var(--muted2); }
+.resolve-sos-btn {
+  margin-left: auto; padding: 8px 16px;
+  background: var(--accent); border: none; border-radius: 7px;
+  color: white; font-family: var(--font); font-size: 12px; font-weight: 600;
+  cursor: pointer;
+}
+
+/* Detail Modal */
+.detail-modal-overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.8);
+  z-index: 100; display: none; align-items: center; justify-content: center; padding: 20px;
+}
+.detail-modal-overlay.show { display: flex; }
+.detail-modal {
+  background: var(--surface); border: 1px solid var(--border2);
+  border-radius: 16px; padding: 28px; width: 100%; max-width: 500px;
+  animation: modalIn 0.2s ease;
+}
+@keyframes modalIn { from{opacity:0;transform:scale(0.95)} to{opacity:1;transform:scale(1)} }
+.detail-title { font-size: 17px; font-weight: 700; margin-bottom: 16px; }
+.detail-row { display: flex; gap: 8px; margin-bottom: 10px; font-size: 13px; }
+.detail-row .dk { color: var(--muted2); width: 100px; flex-shrink: 0; }
+.detail-row .dv { color: var(--text); }
+.detail-actions { display: flex; gap: 8px; margin-top: 20px; flex-wrap: wrap; }
+.da-btn {
+  flex: 1; padding: 10px; border-radius: 8px;
+  font-family: var(--font); font-size: 13px; font-weight: 600;
+  cursor: pointer; border: 1px solid var(--border2); background: var(--surface2);
+  color: var(--muted2); transition: all 0.2s;
+}
+.da-btn.review { border-color: var(--blue); color: var(--blue); }
+.da-btn.resolve { border-color: var(--green); color: var(--green); }
+.da-btn.escalate { border-color: var(--accent); color: var(--accent); }
+
+/* Toast */
+.toast {
+  position: fixed; top: 20px; right: 20px;
+  background: var(--surface2); border: 1px solid var(--border2);
+  border-radius: 10px; padding: 12px 18px;
+  font-size: 13px; font-weight: 500;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+  z-index: 999; transform: translateX(120%);
+  transition: transform 0.3s ease; white-space: nowrap;
+}
+.toast.show { transform: translateX(0); }
+.toast.g { border-color: rgba(34,197,94,0.4); color: var(--green); }
+.toast.r { border-color: rgba(239,68,68,0.4); color: var(--accent); }
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div class="login-overlay" id="login-overlay">
+  <div class="login-box">
+    <div class="login-icon">🔐</div>
+    <div class="login-title">Admin Login</div>
+    <div class="login-sub">SafeCampus Security Dashboard</div>
+    <input type="text" id="login-user" placeholder="Username" value="warden"/>
+    <input type="password" id="login-pass" placeholder="Password" onkeypress="if(event.key==='Enter')doLogin()"/>
+    <button class="login-btn" onclick="doLogin()">Login</button>
+    <div class="login-error" id="login-error">Invalid credentials</div>
+    <div class="login-hint">Demo: warden / admin123</div>
+  </div>
+</div>
+
+<!-- SIDEBAR -->
+<div class="sidebar" id="sidebar" style="display:none">
+  <div class="logo-side">
+    <div class="lname"><span>Safe</span>Campus</div>
+    <div class="lsub">ADMIN PANEL v1.0</div>
+  </div>
+  <button class="nav-link active" onclick="showPanel('dashboard', this)"><span class="ico">📊</span> Dashboard</button>
+  <button class="nav-link" onclick="showPanel('reports', this)">
+    <span class="ico">📋</span> All Reports
+    <span class="badge-count" id="pending-count">0</span>
+  </button>
+  <button class="nav-link" onclick="showPanel('heatmap', this)"><span class="ico">🗺️</span> Hotspot Map</button>
+  <button class="nav-link" onclick="showPanel('analytics', this)"><span class="ico">📈</span> Analytics</button>
+  <div class="sidebar-footer">
+    <div class="admin-info">
+      <div class="admin-avatar">W</div>
+      <div>
+        <div style="font-size:12px;color:var(--text);font-weight:600">Warden Admin</div>
+        <div style="font-size:10px;color:var(--muted)">security@coer.ac.in</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div class="main" id="main-content" style="display:none">
+
+  <!-- DASHBOARD -->
+  <div class="panel active" id="panel-dashboard">
+    <div class="page-title">Security Dashboard</div>
+    <div class="page-sub" id="dash-time">Loading...</div>
+
+    <!-- SOS Alert -->
+    <div id="sos-alerts-container"></div>
+
+    <!-- Stats -->
+    <div class="stats-grid">
+      <div class="stat-card red">
+        <div class="stat-label">Critical / SOS</div>
+        <div class="stat-val red" id="stat-critical">0</div>
+        <div class="stat-sub">Needs immediate action</div>
+      </div>
+      <div class="stat-card yellow">
+        <div class="stat-label">Pending Review</div>
+        <div class="stat-val yellow" id="stat-pending">0</div>
+        <div class="stat-sub">Awaiting warden</div>
+      </div>
+      <div class="stat-card blue">
+        <div class="stat-label">Under Review</div>
+        <div class="stat-val blue" id="stat-review">0</div>
+        <div class="stat-sub">Being investigated</div>
+      </div>
+      <div class="stat-card green">
+        <div class="stat-label">Resolved Today</div>
+        <div class="stat-val green" id="stat-resolved">0</div>
+        <div class="stat-sub">Closed reports</div>
+      </div>
+    </div>
+
+    <!-- Charts -->
+    <div class="charts-row">
+      <div class="chart-card">
+        <div class="chart-title">Reports by Type</div>
+        <canvas id="typeChart" height="180"></canvas>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Severity Distribution</div>
+        <canvas id="sevChart" height="180"></canvas>
+      </div>
+    </div>
+
+    <!-- Recent reports -->
+    <div class="section-card">
+      <div class="section-header">
+        <div class="section-header-title">Recent Reports (Last 5)</div>
+      </div>
+      <div class="table-wrap">
+        <table id="recent-table">
+          <thead><tr>
+            <th>Token</th><th>Type / AI Tag</th><th>Severity</th><th>Location</th><th>Status</th><th>Actions</th>
+          </tr></thead>
+          <tbody id="recent-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ALL REPORTS -->
+  <div class="panel" id="panel-reports">
+    <div class="page-title">All Reports</div>
+    <div class="page-sub">Full list of submitted anonymous reports</div>
+    <div class="section-card">
+      <div class="section-header">
+        <div class="section-header-title" id="reports-count">Loading...</div>
+        <div class="filter-row">
+          <select class="filter-select" id="filter-status" onchange="renderAllReports()">
+            <option value="">All Status</option>
+            <option value="pending">Pending</option>
+            <option value="review">Under Review</option>
+            <option value="resolved">Resolved</option>
+            <option value="escalated">Escalated</option>
+          </select>
+          <select class="filter-select" id="filter-type" onchange="renderAllReports()">
+            <option value="">All Types</option>
+            <option value="eve-teasing">Eve Teasing</option>
+            <option value="harassment">Harassment</option>
+            <option value="theft">Theft</option>
+            <option value="stalking">Stalking</option>
+            <option value="ragging">Ragging</option>
+            <option value="infrastructure">Infrastructure</option>
+            <option value="drugs">Drugs</option>
+            <option value="emergency">Emergency</option>
+          </select>
+          <select class="filter-select" id="filter-sev" onchange="renderAllReports()">
+            <option value="">All Severity</option>
+            <option value="5">5 – Critical</option>
+            <option value="4">4 – Serious</option>
+            <option value="3">3 – Moderate</option>
+            <option value="2">2 – Minor</option>
+            <option value="1">1 – Low</option>
+          </select>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            <th>Token</th><th>AI Tag</th><th>Sev</th><th>Description</th><th>Location</th><th>Time</th><th>Status</th><th>Actions</th>
+          </tr></thead>
+          <tbody id="all-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- HEATMAP -->
+  <div class="panel" id="panel-heatmap">
+    <div class="page-title">Incident Hotspot Map</div>
+    <div class="page-sub">Campus areas ranked by number of reported incidents</div>
+    <div class="section-card">
+      <div id="heatmap-container"></div>
+    </div>
+    <div style="margin-top:16px">
+      <div class="chart-card">
+        <div class="chart-title">Reports Per Location</div>
+        <canvas id="locationChart" height="200"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- ANALYTICS -->
+  <div class="panel" id="panel-analytics">
+    <div class="page-title">Analytics & Trends</div>
+    <div class="page-sub">SDG Impact Report — Campus Safety Intelligence</div>
+    <div class="charts-row">
+      <div class="chart-card">
+        <div class="chart-title">Weekly Trend</div>
+        <canvas id="trendChart" height="200"></canvas>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Resolution Rate</div>
+        <canvas id="resChart" height="200"></canvas>
+      </div>
+    </div>
+    <div class="section-card" style="margin-top:16px">
+      <div class="section-header">
+        <div class="section-header-title">SDG Impact Summary</div>
+      </div>
+      <div id="sdg-summary" style="padding:20px;display:grid;grid-template-columns:1fr 1fr;gap:14px"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Detail Modal -->
+<div class="detail-modal-overlay" id="detail-overlay">
+  <div class="detail-modal">
+    <div class="detail-title" id="dm-title">Report Detail</div>
+    <div id="dm-content"></div>
+    <div class="detail-actions">
+      <button class="da-btn review" onclick="updateStatus('review')">🔵 Mark Under Review</button>
+      <button class="da-btn resolve" onclick="updateStatus('resolved')">✅ Resolve</button>
+      <button class="da-btn escalate" onclick="updateStatus('escalated')">🚨 Escalate</button>
+      <button class="da-btn" onclick="closeDetail()" style="flex:0.5">✕ Close</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── Data from localStorage (shared with user app) ──
+let reports = [];
+let activeReportToken = '';
+let charts = {};
+
+function loadReports() {
+  reports = JSON.parse(localStorage.getItem('sc-reports') || '[]');
+  if (reports.length === 0) {
+    reports = [
+      { token:'SC-A3F8-DEMO', type:'eve-teasing', severity:4, description:'A group of boys near parking lot making uncomfortable comments at female students passing by after 6 PM.', location:'Parking Lot', status:'review', time: new Date(Date.now()-3600000).toISOString(), aiTag:'Gender Safety', aiSeverity:4 },
+      { token:'SC-B2C1-DEMO', type:'theft', severity:3, description:'My laptop bag was stolen from the library reading room between 2-3 PM. Black bag, Dell laptop inside.', location:'Library Block', status:'pending', time: new Date(Date.now()-7200000).toISOString(), aiTag:'Theft', aiSeverity:3 },
+      { token:'SC-D5E9-DEMO', type:'infrastructure', severity:2, description:'Broken railing on 3rd floor staircase in CB block is a serious safety hazard. Needs immediate repair.', location:'CB Block / Labs', status:'resolved', time: new Date(Date.now()-86400000).toISOString(), aiTag:'Infrastructure', aiSeverity:2 },
+      { token:'SC-F7G2-DEMO', type:'harassment', severity:3, description:'Senior students are pressuring juniors to do menial tasks and pay money in the hostel area.', location:'Hostel Area', status:'pending', time: new Date(Date.now()-10800000).toISOString(), aiTag:'Ragging', aiSeverity:4 },
+      { token:'SC-H9K5-DEMO', type:'stalking', severity:4, description:'Unknown person following female students from canteen to library on multiple occasions this week.', location:'Canteen / Food Court', status:'escalated', time: new Date(Date.now()-1800000).toISOString(), aiTag:'Gender Safety', aiSeverity:5 },
+    ];
+    localStorage.setItem('sc-reports', JSON.stringify(reports));
+  }
+}
+
+function saveReports() { localStorage.setItem('sc-reports', JSON.stringify(reports)); }
+
+// ── Login ──
+function doLogin() {
+  const u = document.getElementById('login-user').value;
+  const p = document.getElementById('login-pass').value;
+  if ((u === 'warden' && p === 'admin123') || (u === 'admin' && p === 'admin123')) {
+    document.getElementById('login-overlay').style.display = 'none';
+    document.getElementById('sidebar').style.display = 'flex';
+    document.getElementById('main-content').style.display = 'block';
+    loadReports();
+    renderDashboard();
+    setInterval(loadReports, 10000); // auto-refresh every 10s
+  } else {
+    document.getElementById('login-error').style.display = 'block';
+  }
+}
+
+// ── Navigation ──
+function showPanel(name, el) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-link').forEach(n => n.classList.remove('active'));
+  document.getElementById('panel-' + name).classList.add('active');
+  el.classList.add('active');
+  if (name === 'dashboard') renderDashboard();
+  if (name === 'reports') renderAllReports();
+  if (name === 'heatmap') renderHeatmap();
+  if (name === 'analytics') renderAnalytics();
+}
+
+// ── Dashboard ──
+function renderDashboard() {
+  loadReports();
+  document.getElementById('dash-time').textContent = 'Last updated: ' + new Date().toLocaleString('en-IN');
+
+  const critical = reports.filter(r => r.severity >= 4 && r.status !== 'resolved').length;
+  const pending = reports.filter(r => r.status === 'pending').length;
+  const review = reports.filter(r => r.status === 'review').length;
+  const resolved = reports.filter(r => r.status === 'resolved').length;
+
+  document.getElementById('stat-critical').textContent = critical;
+  document.getElementById('stat-pending').textContent = pending;
+  document.getElementById('stat-review').textContent = review;
+  document.getElementById('stat-resolved').textContent = resolved;
+  document.getElementById('pending-count').textContent = pending;
+
+  // SOS alerts
+  const sosCont = document.getElementById('sos-alerts-container');
+  const sosReports = reports.filter(r => r.isSOS && r.status === 'pending');
+  sosCont.innerHTML = sosReports.map(r => `
+    <div class="sos-alert">
+      <div class="sos-alert-ico">🆘</div>
+      <div class="sos-alert-text">
+        <strong>SOS PANIC ALERT — ${r.token}</strong>
+        <span>${r.location} · ${new Date(r.time).toLocaleTimeString('en-IN')}</span>
+      </div>
+      <button class="resolve-sos-btn" onclick="quickResolve('${r.token}')">Respond</button>
+    </div>
+  `).join('');
+
+  // Charts
+  renderTypeChart();
+  renderSevChart();
+
+  // Recent table
+  const tbody = document.getElementById('recent-tbody');
+  tbody.innerHTML = reports.slice(0,5).map(r => rowHTML(r)).join('');
+}
+
+function renderTypeChart() {
+  const types = {};
+  reports.forEach(r => { types[r.aiTag || r.type] = (types[r.aiTag || r.type] || 0) + 1; });
+  const labels = Object.keys(types);
+  const data = Object.values(types);
+  const colors = ['#ef4444','#f97316','#eab308','#22c55e','#3b82f6','#a855f7','#06b6d4','#ec4899'];
+  if (charts.type) charts.type.destroy();
+  const ctx = document.getElementById('typeChart').getContext('2d');
+  charts.type = new Chart(ctx, {
+    type: 'doughnut',
+    data: { labels, datasets: [{ data, backgroundColor: colors.slice(0,labels.length), borderWidth: 0 }] },
+    options: {
+      plugins: { legend: { labels: { color: '#94a3b8', font: { family: 'Space Grotesk', size: 11 }, padding: 12 } } },
+      maintainAspectRatio: true
+    }
+  });
+}
+
+function renderSevChart() {
+  const counts = [0,0,0,0,0];
+  reports.forEach(r => { if (r.severity >= 1 && r.severity <= 5) counts[r.severity-1]++; });
+  if (charts.sev) charts.sev.destroy();
+  const ctx = document.getElementById('sevChart').getContext('2d');
+  charts.sev = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: ['1 Low','2 Minor','3 Moderate','4 Serious','5 Critical'],
+      datasets: [{
+        data: counts,
+        backgroundColor: ['#22c55e','#eab308','#f97316','#ef4444','#ff2222'],
+        borderRadius: 6, borderWidth: 0
+      }]
+    },
+    options: {
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { ticks: { color: '#64748b', font: { family: 'Space Grotesk', size: 10 } }, grid: { display: false } },
+        y: { ticks: { color: '#64748b', font: { family: 'Space Grotesk', size: 10 } }, grid: { color: '#1e2433' } }
+      },
+      maintainAspectRatio: true
+    }
+  });
+}
+
+// ── All Reports ──
+function renderAllReports() {
+  loadReports();
+  const fs = document.getElementById('filter-status').value;
+  const ft = document.getElementById('filter-type').value;
+  const fsev = document.getElementById('filter-sev').value;
+  let filtered = reports;
+  if (fs) filtered = filtered.filter(r => r.status === fs);
+  if (ft) filtered = filtered.filter(r => r.type === ft);
+  if (fsev) filtered = filtered.filter(r => r.severity === parseInt(fsev));
+  document.getElementById('reports-count').textContent = `${filtered.length} reports`;
+  document.getElementById('all-tbody').innerHTML = filtered.map(r => rowHTML(r, true)).join('');
+}
+
+function rowHTML(r, full = false) {
+  const sevClass = `s${r.severity}`;
+  const statusMap = {
+    pending: 'sp-pending PENDING',
+    review: 'sp-review UNDER REVIEW',
+    resolved: 'sp-resolved RESOLVED',
+    escalated: 'sp-escalated ESCALATED'
+  };
+  const [sc, st] = (statusMap[r.status] || 'sp-pending PENDING').split(' ');
+  const timeStr = new Date(r.time).toLocaleString('en-IN', { dateStyle:'short', timeStyle:'short' });
+  const desc = r.description.length > 60 ? r.description.substr(0,60) + '…' : r.description;
+
+  return `<tr>
+    <td><div class="token-text">${r.token}</div>${r.isSOS ? '<div style="color:#ef4444;font-size:10px;font-weight:700">🆘 SOS</div>' : ''}</td>
+    ${full ? `<td><span class="ai-tag-label">✦ ${r.aiTag || r.type}</span></td>` : `<td><span class="ai-tag-label">✦ ${r.aiTag || r.type}</span></td>`}
+    <td><span class="sev-badge ${sevClass}">${r.severity}</span></td>
+    ${full ? `<td class="desc-cell">${desc}</td>` : ''}
+    <td style="font-size:12px;color:var(--muted2)">${r.location}</td>
+    ${full ? `<td style="font-size:11px;color:var(--muted);font-family:var(--mono)">${timeStr}</td>` : ''}
+    <td><button class="status-pill ${sc}" onclick="openDetail('${r.token}')">${st}</button></td>
+    <td>
+      <button class="action-btn review" onclick="quickUpdate('${r.token}','review')">Review</button>
+      <button class="action-btn success" onclick="quickUpdate('${r.token}','resolved')">Resolve</button>
+      <button class="action-btn danger" onclick="openDetail('${r.token}')">Detail</button>
+    </td>
+  </tr>`;
+}
+
+// ── Heatmap ──
+function renderHeatmap() {
+  loadReports();
+  const locCounts = {};
+  reports.forEach(r => {
+    const loc = r.location || 'Unknown';
+    locCounts[loc] = (locCounts[loc] || 0) + 1;
+  });
+  const sorted = Object.entries(locCounts).sort((a,b) => b[1]-a[1]);
+  const max = sorted[0]?.[1] || 1;
+  const heatColors = [
+    ['#7f1d1d','#ef4444'], // highest
+    ['#7c2d12','#f97316'],
+    ['#713f12','#eab308'],
+    ['#14532d','#22c55e'], // lowest
+  ];
+
+  const heatmap = document.getElementById('heatmap-container');
+  heatmap.innerHTML = `<div class="heatmap-grid">${sorted.map(([loc, count], i) => {
+    const ratio = count / max;
+    const tier = ratio > 0.75 ? 0 : ratio > 0.5 ? 1 : ratio > 0.25 ? 2 : 3;
+    const [bg, fg] = heatColors[tier];
+    return `<div class="heatmap-cell" style="background:${bg}20;border:1px solid ${bg}40" onclick="filterByLoc('${loc}')">
+      <div class="hm-loc" style="color:${fg}">${loc}</div>
+      <div class="hm-count" style="color:${fg}">${count}</div>
+      <div class="hm-label" style="color:${fg}99">incidents reported</div>
+    </div>`;
+  }).join('')}</div>`;
+
+  // Location bar chart
+  if (charts.location) charts.location.destroy();
+  const ctx = document.getElementById('locationChart').getContext('2d');
+  charts.location = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: sorted.map(([l]) => l.length > 14 ? l.substr(0,14)+'…' : l),
+      datasets: [{
+        data: sorted.map(([,c]) => c),
+        backgroundColor: sorted.map(([,c], i) => {
+          const r = sorted[0][1];
+          const ratio = c/r;
+          return ratio > 0.75 ? '#ef4444' : ratio > 0.5 ? '#f97316' : ratio > 0.25 ? '#eab308' : '#22c55e';
+        }),
+        borderRadius: 6, borderWidth: 0
+      }]
+    },
+    options: {
+      indexAxis: 'y',
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { ticks: { color: '#64748b', font: { size: 10 } }, grid: { color: '#1e2433' } },
+        y: { ticks: { color: '#94a3b8', font: { size: 11 } }, grid: { display: false } }
+      }
+    }
+  });
+}
+
+// ── Analytics ──
+function renderAnalytics() {
+  // Trend chart (simulated weekly)
+  const days = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  const trendData = days.map(() => Math.floor(Math.random()*5) + 1);
+  if (charts.trend) charts.trend.destroy();
+  const ctx1 = document.getElementById('trendChart').getContext('2d');
+  charts.trend = new Chart(ctx1, {
+    type: 'line',
+    data: {
+      labels: days,
+      datasets: [{
+        data: trendData,
+        borderColor: '#3b82f6', backgroundColor: 'rgba(59,130,246,0.1)',
+        tension: 0.4, fill: true, borderWidth: 2,
+        pointBackgroundColor: '#3b82f6', pointRadius: 4
+      }]
+    },
+    options: {
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { ticks: { color: '#64748b', font: { size: 11 } }, grid: { display: false } },
+        y: { ticks: { color: '#64748b', font: { size: 11 } }, grid: { color: '#1e2433' } }
+      }
+    }
+  });
+
+  // Resolution chart
+  const total = reports.length || 1;
+  const res = reports.filter(r => r.status === 'resolved').length;
+  const pend = reports.filter(r => r.status === 'pending').length;
+  const rev = reports.filter(r => r.status === 'review' || r.status === 'escalated').length;
+  if (charts.res) charts.res.destroy();
+  const ctx2 = document.getElementById('resChart').getContext('2d');
+  charts.res = new Chart(ctx2, {
+    type: 'doughnut',
+    data: {
+      labels: ['Resolved','Pending','In Review'],
+      datasets: [{ data: [res,pend,rev], backgroundColor: ['#22c55e','#eab308','#3b82f6'], borderWidth: 0 }]
+    },
+    options: {
+      plugins: {
+        legend: { labels: { color: '#94a3b8', font: { size: 11 }, padding: 10 } }
+      }
+    }
+  });
+
+  // SDG Summary
+  const sdgData = [
+    { sdg: 'SDG 5', name: 'Gender Equality', icon: '♀️', count: reports.filter(r=>['eve-teasing','harassment','stalking'].includes(r.type)).length, color: '#e11d48' },
+    { sdg: 'SDG 16', name: 'Peace & Justice', icon: '⚖️', count: reports.filter(r=>['ragging','harassment','drugs'].includes(r.type)).length, color: '#2563eb' },
+    { sdg: 'SDG 11', name: 'Safe Cities', icon: '🏙️', count: reports.filter(r=>['infrastructure','other'].includes(r.type)).length, color: '#d97706' },
+    { sdg: 'SDG 9', name: 'Innovation', icon: '💡', count: reports.length, color: '#7c3aed' },
+  ];
+  document.getElementById('sdg-summary').innerHTML = sdgData.map(s => `
+    <div style="background:var(--surface2);border:1px solid var(--border2);border-radius:10px;padding:16px">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+        <span style="font-size:20px">${s.icon}</span>
+        <div>
+          <div style="font-size:11px;font-weight:700;color:${s.color}">${s.sdg}</div>
+          <div style="font-size:12px;color:var(--muted2)">${s.name}</div>
+        </div>
+      </div>
+      <div style="font-size:28px;font-weight:700;color:${s.color}">${s.count}</div>
+      <div style="font-size:11px;color:var(--muted)">reports linked to this goal</div>
+    </div>
+  `).join('');
+}
+
+// ── Detail Modal ──
+function openDetail(token) {
+  const r = reports.find(x => x.token === token);
+  if (!r) return;
+  activeReportToken = token;
+  document.getElementById('dm-title').textContent = `Report: ${token}`;
+  document.getElementById('dm-content').innerHTML = `
+    <div class="detail-row"><span class="dk">AI Tag</span><span class="dv"><span class="ai-tag-label">✦ ${r.aiTag || r.type}</span></span></div>
+    <div class="detail-row"><span class="dk">Type</span><span class="dv">${r.type}</span></div>
+    <div class="detail-row"><span class="dk">Severity</span><span class="dv"><span class="sev-badge s${r.severity}">${r.severity}</span> / 5</span></div>
+    <div class="detail-row"><span class="dk">Status</span><span class="dv">${r.status.toUpperCase()}</span></div>
+    <div class="detail-row"><span class="dk">Location</span><span class="dv">${r.location}</span></div>
+    <div class="detail-row"><span class="dk">Time</span><span class="dv">${new Date(r.time).toLocaleString('en-IN')}</span></div>
+    <div class="detail-row" style="align-items:flex-start"><span class="dk">Description</span><span class="dv" style="line-height:1.6">${r.description}</span></div>
+    <div class="detail-row"><span class="dk">Identity</span><span class="dv" style="color:var(--green)">✅ Anonymous — no PII stored</span></div>
+  `;
+  document.getElementById('detail-overlay').classList.add('show');
+}
+
+function closeDetail() {
+  document.getElementById('detail-overlay').classList.remove('show');
+  activeReportToken = '';
+}
+
+function updateStatus(status) {
+  quickUpdate(activeReportToken, status);
+  closeDetail();
+}
+
+function quickUpdate(token, status) {
+  const r = reports.find(x => x.token === token);
+  if (r) {
+    r.status = status;
+    saveReports();
+    const labels = { review:'Under Review', resolved:'Resolved', escalated:'Escalated' };
+    showToast('✅ Marked as ' + (labels[status] || status), 'g');
+    renderDashboard();
+    const tbody = document.getElementById('all-tbody');
+    if (tbody.innerHTML) renderAllReports();
+  }
+}
+
+function quickResolve(token) { quickUpdate(token, 'review'); }
+
+// ── Toast ──
+function showToast(msg, type) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show ' + type;
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// Auto-login for demo
+document.getElementById('login-user').value = 'warden';
+document.getElementById('login-pass').value = 'admin123';
+</script>
+</body>
+</html>

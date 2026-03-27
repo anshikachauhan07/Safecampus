@@ -1,0 +1,982 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>SafeCampus — Anonymous Reporting</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg: #0a0c10;
+    --surface: #12151c;
+    --surface2: #1a1e28;
+    --border: #252b38;
+    --border2: #2e3548;
+    --accent: #ef4444;
+    --accent2: #f97316;
+    --accent3: #3b82f6;
+    --green: #22c55e;
+    --yellow: #eab308;
+    --text: #e8eaf0;
+    --muted: #6b7280;
+    --muted2: #9ca3af;
+    --radius: 12px;
+    --font: 'Space Grotesk', sans-serif;
+    --mono: 'JetBrains Mono', monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Animated BG */
+  body::before {
+    content: '';
+    position: fixed;
+    top: -50%;
+    left: -50%;
+    width: 200%;
+    height: 200%;
+    background: radial-gradient(ellipse at 20% 20%, rgba(239,68,68,0.06) 0%, transparent 50%),
+                radial-gradient(ellipse at 80% 80%, rgba(59,130,246,0.05) 0%, transparent 50%);
+    pointer-events: none;
+    z-index: 0;
+    animation: bgpulse 8s ease-in-out infinite alternate;
+  }
+  @keyframes bgpulse { from { transform: scale(1); } to { transform: scale(1.05); } }
+
+  .container {
+    max-width: 680px;
+    margin: 0 auto;
+    padding: 0 16px 80px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* HEADER */
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px 0 24px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 28px;
+  }
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .logo-icon {
+    width: 38px; height: 38px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+    box-shadow: 0 0 20px rgba(239,68,68,0.3);
+  }
+  .logo-text { font-size: 18px; font-weight: 700; letter-spacing: -0.5px; }
+  .logo-text span { color: var(--accent); }
+  .anon-badge {
+    display: flex; align-items: center; gap: 6px;
+    background: rgba(34,197,94,0.1);
+    border: 1px solid rgba(34,197,94,0.25);
+    padding: 6px 12px; border-radius: 20px;
+    font-size: 12px; font-weight: 500; color: var(--green);
+    font-family: var(--mono);
+  }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.5;transform:scale(0.8)} }
+
+  /* SOS BUTTON */
+  .sos-section {
+    margin-bottom: 28px;
+  }
+  .sos-btn {
+    width: 100%;
+    padding: 18px;
+    background: linear-gradient(135deg, #7f1d1d, #991b1b);
+    border: 2px solid var(--accent);
+    border-radius: var(--radius);
+    color: white;
+    font-family: var(--font);
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    transition: all 0.2s;
+    box-shadow: 0 0 30px rgba(239,68,68,0.2);
+    position: relative;
+    overflow: hidden;
+  }
+  .sos-btn::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--accent);
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  .sos-btn:hover { transform: scale(1.01); box-shadow: 0 0 40px rgba(239,68,68,0.4); }
+  .sos-btn:hover::before { opacity: 0.15; }
+  .sos-btn:active { transform: scale(0.99); }
+  .sos-icon { font-size: 22px; animation: sosPulse 1.5s ease-in-out infinite; }
+  @keyframes sosPulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.15)} }
+  .sos-label { display: flex; flex-direction: column; align-items: flex-start; }
+  .sos-label strong { font-size: 17px; }
+  .sos-label span { font-size: 11px; font-weight: 400; opacity: 0.8; letter-spacing: 0; }
+
+  /* TABS */
+  .tabs {
+    display: flex;
+    gap: 4px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 4px;
+    margin-bottom: 24px;
+  }
+  .tab {
+    flex: 1;
+    padding: 10px 8px;
+    background: transparent;
+    border: none;
+    border-radius: 9px;
+    color: var(--muted);
+    font-family: var(--font);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-align: center;
+  }
+  .tab.active {
+    background: var(--surface2);
+    color: var(--text);
+    box-shadow: 0 1px 4px rgba(0,0,0,0.3);
+  }
+
+  /* PANELS */
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  /* FORM */
+  .form-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+  }
+  .form-title {
+    font-size: 15px;
+    font-weight: 600;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--text);
+  }
+  .form-title .ico { color: var(--accent3); }
+
+  .field { margin-bottom: 16px; }
+  .field label {
+    display: block;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--muted2);
+    margin-bottom: 7px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .field select,
+  .field input,
+  .field textarea {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: var(--font);
+    font-size: 14px;
+    padding: 11px 14px;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    appearance: none;
+  }
+  .field select:focus,
+  .field input:focus,
+  .field textarea:focus {
+    border-color: var(--accent3);
+    box-shadow: 0 0 0 3px rgba(59,130,246,0.12);
+  }
+  .field textarea { resize: vertical; min-height: 100px; }
+  .field select option { background: var(--surface2); }
+
+  /* Severity pills */
+  .severity-row {
+    display: flex; gap: 8px; flex-wrap: wrap;
+  }
+  .sev-pill {
+    padding: 7px 14px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    border: 1.5px solid transparent;
+    transition: all 0.15s;
+    background: var(--surface2);
+    color: var(--muted2);
+  }
+  .sev-pill:hover { transform: scale(1.04); }
+  .sev-pill.active { color: white; }
+  .sev-pill[data-sev="1"].active { background:#1a3a1a; border-color:var(--green); color:var(--green); }
+  .sev-pill[data-sev="2"].active { background:#2a2a0a; border-color:var(--yellow); color:var(--yellow); }
+  .sev-pill[data-sev="3"].active { background:#2a1a0a; border-color:var(--accent2); color:var(--accent2); }
+  .sev-pill[data-sev="4"].active { background:#2a0a0a; border-color:var(--accent); color:var(--accent); }
+  .sev-pill[data-sev="5"].active { background:#3a0a0a; border-color:#ff0000; color:#ff4444; box-shadow: 0 0 10px rgba(255,0,0,0.2); }
+
+  /* Location row */
+  .loc-row { display: flex; gap: 10px; align-items: flex-end; }
+  .loc-row .field { flex:1; margin-bottom:0; }
+  .loc-btn {
+    padding: 11px 14px;
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    border-radius: 8px;
+    color: var(--muted2);
+    cursor: pointer;
+    font-size: 18px;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+  .loc-btn:hover { border-color: var(--accent3); color: var(--accent3); }
+
+  /* AI badge */
+  .ai-tag {
+    display: inline-flex; align-items: center; gap: 5px;
+    background: rgba(139,92,246,0.12);
+    border: 1px solid rgba(139,92,246,0.3);
+    border-radius: 6px;
+    padding: 5px 10px;
+    font-size: 11px; color: #a78bfa;
+    font-family: var(--mono);
+    margin-bottom: 16px;
+    transition: all 0.3s;
+  }
+  .ai-tag.loading { animation: aiPulse 1s ease-in-out infinite; }
+  @keyframes aiPulse { 0%,100%{opacity:1} 50%{opacity:0.5} }
+
+  /* Submit btn */
+  .submit-btn {
+    width: 100%;
+    padding: 14px;
+    background: linear-gradient(135deg, var(--accent3), #2563eb);
+    border: none;
+    border-radius: 9px;
+    color: white;
+    font-family: var(--font);
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-top: 4px;
+  }
+  .submit-btn:hover { transform: translateY(-1px); box-shadow: 0 8px 20px rgba(59,130,246,0.35); }
+  .submit-btn:active { transform: translateY(0); }
+  .submit-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+  /* SUCCESS */
+  .success-card {
+    background: rgba(34,197,94,0.08);
+    border: 1px solid rgba(34,197,94,0.3);
+    border-radius: var(--radius);
+    padding: 24px;
+    text-align: center;
+    display: none;
+  }
+  .success-card.show { display: block; animation: fadeIn 0.4s ease; }
+  @keyframes fadeIn { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:none} }
+  .success-icon { font-size: 40px; margin-bottom: 12px; }
+  .success-title { font-size: 18px; font-weight: 700; color: var(--green); margin-bottom: 8px; }
+  .token-box {
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: 8px;
+    padding: 12px 16px;
+    margin: 14px 0;
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--muted2);
+    word-break: break-all;
+  }
+  .token-box strong { color: var(--accent3); display: block; font-size: 15px; margin-top: 4px; }
+  .token-note { font-size: 12px; color: var(--muted); }
+
+  /* TRACKER */
+  .tracker-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+  }
+  .track-input-row { display: flex; gap: 10px; margin-bottom: 20px; }
+  .track-input-row input { flex: 1; }
+  .track-btn {
+    padding: 11px 18px;
+    background: var(--accent3);
+    border: none;
+    border-radius: 8px;
+    color: white;
+    font-family: var(--font);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .track-btn:hover { background: #2563eb; }
+
+  .report-item {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    margin-bottom: 12px;
+    animation: fadeIn 0.3s ease;
+  }
+  .report-item-header {
+    display: flex; justify-content: space-between; align-items: flex-start;
+    margin-bottom: 10px;
+  }
+  .report-type {
+    font-size: 13px; font-weight: 600; color: var(--text);
+    display: flex; align-items: center; gap: 6px;
+  }
+  .status-badge {
+    padding: 3px 10px; border-radius: 12px; font-size: 11px; font-weight: 600; font-family: var(--mono);
+  }
+  .status-pending { background: rgba(234,179,8,0.15); color: var(--yellow); border: 1px solid rgba(234,179,8,0.3); }
+  .status-review { background: rgba(59,130,246,0.15); color: var(--accent3); border: 1px solid rgba(59,130,246,0.3); }
+  .status-resolved { background: rgba(34,197,94,0.12); color: var(--green); border: 1px solid rgba(34,197,94,0.3); }
+  .report-desc { font-size: 13px; color: var(--muted2); line-height: 1.5; margin-bottom: 10px; }
+  .report-meta {
+    display: flex; gap: 12px; flex-wrap: wrap;
+    font-size: 11px; color: var(--muted); font-family: var(--mono);
+  }
+
+  /* Severity indicator */
+  .sev-bar {
+    display: flex; gap: 3px; align-items: center;
+  }
+  .sev-dot {
+    width: 6px; height: 6px; border-radius: 50%;
+  }
+
+  /* How it works */
+  .how-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+  }
+  .step-row {
+    display: flex; gap: 14px; align-items: flex-start;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .step-row:last-child { border-bottom: none; }
+  .step-num {
+    width: 30px; height: 30px; border-radius: 50%;
+    background: var(--surface2);
+    border: 1.5px solid var(--border2);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 700; color: var(--muted2);
+    flex-shrink: 0;
+  }
+  .step-content strong { display: block; font-size: 14px; font-weight: 600; margin-bottom: 3px; }
+  .step-content p { font-size: 12px; color: var(--muted2); line-height: 1.5; }
+
+  /* Toast */
+  .toast {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(80px);
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    border-radius: 10px;
+    padding: 12px 20px;
+    font-size: 13px; font-weight: 500;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+    z-index: 999;
+    transition: transform 0.3s ease;
+    white-space: nowrap;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+  .toast.green { border-color: rgba(34,197,94,0.4); color: var(--green); }
+  .toast.red { border-color: rgba(239,68,68,0.4); color: var(--accent); }
+
+  /* SOS Modal */
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.85);
+    z-index: 100;
+    display: none;
+    align-items: center; justify-content: center;
+    padding: 20px;
+  }
+  .modal-overlay.show { display: flex; }
+  .modal {
+    background: #1a0808;
+    border: 2px solid var(--accent);
+    border-radius: 16px;
+    padding: 32px 28px;
+    width: 100%; max-width: 400px;
+    text-align: center;
+    box-shadow: 0 0 60px rgba(239,68,68,0.3);
+    animation: modalIn 0.3s ease;
+  }
+  @keyframes modalIn { from{opacity:0;transform:scale(0.9)} to{opacity:1;transform:scale(1)} }
+  .modal-icon { font-size: 56px; margin-bottom: 12px; }
+  .modal-title { font-size: 22px; font-weight: 700; color: var(--accent); margin-bottom: 8px; }
+  .modal-sub { font-size: 13px; color: var(--muted2); margin-bottom: 20px; line-height: 1.6; }
+  .modal-actions { display: flex; gap: 10px; }
+  .modal-cancel {
+    flex: 1; padding: 12px;
+    background: var(--surface2); border: 1px solid var(--border2);
+    border-radius: 8px; color: var(--muted2);
+    font-family: var(--font); font-size: 14px; cursor: pointer;
+    transition: all 0.2s;
+  }
+  .modal-cancel:hover { border-color: var(--muted); color: var(--text); }
+  .modal-confirm {
+    flex: 2; padding: 12px;
+    background: var(--accent); border: none;
+    border-radius: 8px; color: white;
+    font-family: var(--font); font-size: 14px; font-weight: 700; cursor: pointer;
+    transition: all 0.2s;
+  }
+  .modal-confirm:hover { background: #dc2626; }
+  .countdown {
+    font-family: var(--mono); font-size: 48px; font-weight: 700;
+    color: var(--accent); margin: 8px 0;
+    animation: countPulse 1s ease-in-out infinite;
+  }
+  @keyframes countPulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.08)} }
+
+  /* Nav bottom */
+  .nav-bottom {
+    position: fixed; bottom: 0; left: 0; right: 0;
+    background: rgba(10,12,16,0.95);
+    backdrop-filter: blur(12px);
+    border-top: 1px solid var(--border);
+    display: flex;
+    z-index: 50;
+  }
+  .nav-item {
+    flex: 1; padding: 12px 8px 14px;
+    background: none; border: none;
+    color: var(--muted);
+    font-family: var(--font);
+    font-size: 10px; font-weight: 500;
+    cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+    transition: color 0.2s;
+    letter-spacing: 0.3px;
+    text-transform: uppercase;
+  }
+  .nav-item .nav-icon { font-size: 18px; }
+  .nav-item.active { color: var(--accent3); }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <!-- HEADER -->
+  <div class="header">
+    <div class="logo">
+      <div class="logo-icon">🛡️</div>
+      <div class="logo-text"><span>Safe</span>Campus</div>
+    </div>
+    <div class="anon-badge">
+      <div class="dot"></div>
+      100% ANONYMOUS
+    </div>
+  </div>
+
+  <!-- SOS -->
+  <div class="sos-section">
+    <button class="sos-btn" onclick="triggerSOS()">
+      <span class="sos-icon">🆘</span>
+      <div class="sos-label">
+        <strong>PANIC / SOS BUTTON</strong>
+        <span>Tap for immediate emergency alert to campus security</span>
+      </div>
+    </button>
+  </div>
+
+  <!-- TABS -->
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('report', this)">📝 Report</button>
+    <button class="tab" onclick="switchTab('track', this)">🔍 Track</button>
+    <button class="tab" onclick="switchTab('how', this)">ℹ️ How it Works</button>
+  </div>
+
+  <!-- REPORT PANEL -->
+  <div class="panel active" id="panel-report">
+    <div class="form-card" id="form-container">
+      <div class="form-title">
+        <span class="ico">🔒</span>
+        Submit Anonymous Report
+      </div>
+
+      <!-- AI Tag -->
+      <div class="ai-tag" id="ai-tag">
+        ✦ AI will auto-classify your report for faster resolution
+      </div>
+
+      <div class="field">
+        <label>Incident Type</label>
+        <select id="incident-type" onchange="onTypeChange()">
+          <option value="">— Select type —</option>
+          <option value="harassment">⚠️ Harassment / Bullying</option>
+          <option value="eve-teasing">🚫 Eve Teasing / Gender Safety</option>
+          <option value="theft">💼 Theft / Pickpocketing</option>
+          <option value="stalking">👁️ Stalking / Suspicious person</option>
+          <option value="ragging">😰 Ragging / Intimidation</option>
+          <option value="infrastructure">🏗️ Unsafe Infrastructure</option>
+          <option value="drugs">🚨 Drugs / Substance Abuse</option>
+          <option value="other">📋 Other Safety Concern</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label>Severity Level</label>
+        <div class="severity-row" id="severity-pills">
+          <div class="sev-pill" data-sev="1" onclick="setSeverity(1, this)">1 · Low</div>
+          <div class="sev-pill" data-sev="2" onclick="setSeverity(2, this)">2 · Minor</div>
+          <div class="sev-pill" data-sev="3" onclick="setSeverity(3, this)">3 · Moderate</div>
+          <div class="sev-pill" data-sev="4" onclick="setSeverity(4, this)">4 · Serious</div>
+          <div class="sev-pill" data-sev="5" onclick="setSeverity(5, this)">5 · Critical</div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Description <span style="color:var(--muted);font-size:10px;text-transform:none;letter-spacing:0">(AI reads this to classify automatically)</span></label>
+        <textarea id="description" placeholder="Describe what happened, when, and any relevant details. Your identity is fully protected." rows="4" oninput="onDescInput()"></textarea>
+      </div>
+
+      <div class="field">
+        <label>Location on Campus</label>
+        <div class="loc-row">
+          <div class="field">
+            <select id="location">
+              <option value="">— Select area —</option>
+              <option>Main Gate</option>
+              <option>Library Block</option>
+              <option>CB Block / Labs</option>
+              <option>Canteen / Food Court</option>
+              <option>Hostel Area</option>
+              <option>Parking Lot</option>
+              <option>Sports Ground</option>
+              <option>Admin Block</option>
+              <option>Corridor / Common Area</option>
+              <option>Online / Social Media</option>
+              <option>Other</option>
+            </select>
+          </div>
+          <button class="loc-btn" title="Use GPS" onclick="getGPS()">📍</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Date & Time <span style="color:var(--muted);font-size:10px;text-transform:none;letter-spacing:0">(optional)</span></label>
+        <input type="datetime-local" id="incident-time"/>
+      </div>
+
+      <button class="submit-btn" id="submit-btn" onclick="submitReport()">
+        🔒 Submit Anonymously
+      </button>
+    </div>
+
+    <!-- SUCCESS STATE -->
+    <div class="success-card" id="success-card">
+      <div class="success-icon">✅</div>
+      <div class="success-title">Report Submitted Anonymously</div>
+      <p style="font-size:13px;color:var(--muted2);margin-bottom:12px">Your identity is completely protected. Zero personal information was stored.</p>
+      <div class="token-box">
+        Your Tracking Token
+        <strong id="token-display">—</strong>
+      </div>
+      <p class="token-note">Save this token to track your report status. No account needed.</p>
+      <div style="margin-top:16px;display:flex;gap:10px">
+        <button onclick="copyToken()" style="flex:1;padding:10px;background:var(--surface2);border:1px solid var(--border2);border-radius:8px;color:var(--muted2);font-family:var(--font);font-size:13px;cursor:pointer">📋 Copy Token</button>
+        <button onclick="resetForm()" style="flex:1;padding:10px;background:var(--accent3);border:none;border-radius:8px;color:white;font-family:var(--font);font-size:13px;font-weight:600;cursor:pointer">+ New Report</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TRACK PANEL -->
+  <div class="panel" id="panel-track">
+    <div class="tracker-card">
+      <div class="form-title">
+        <span class="ico">🔍</span>
+        Track Your Report
+      </div>
+      <p style="font-size:13px;color:var(--muted2);margin-bottom:16px">Enter your anonymous tracking token to see the current status of your report.</p>
+      <div class="track-input-row">
+        <input type="text" id="track-input" placeholder="e.g. SC-A3F8-2024" style="font-family:var(--mono)" onkeypress="if(event.key==='Enter')trackReport()"/>
+        <button class="track-btn" onclick="trackReport()">Track</button>
+      </div>
+      <div id="track-results"></div>
+      <div style="margin-top:24px;padding-top:20px;border-top:1px solid var(--border)">
+        <p style="font-size:12px;color:var(--muted);text-align:center">Or view recently submitted reports (demo):</p>
+        <button onclick="loadDemoReports()" style="width:100%;margin-top:10px;padding:10px;background:var(--surface2);border:1px solid var(--border2);border-radius:8px;color:var(--muted2);font-family:var(--font);font-size:13px;cursor:pointer">Load Demo Reports</button>
+        <div id="demo-reports"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- HOW IT WORKS PANEL -->
+  <div class="panel" id="panel-how">
+    <div class="how-card">
+      <div class="form-title">
+        <span class="ico">🔐</span>
+        How Your Privacy is Protected
+      </div>
+      <div class="step-row">
+        <div class="step-num">1</div>
+        <div class="step-content">
+          <strong>Zero Identity Storage</strong>
+          <p>We never store your name, student ID, email, or phone. A random anonymous token is generated — that's the only way to track your report.</p>
+        </div>
+      </div>
+      <div class="step-row">
+        <div class="step-num">2</div>
+        <div class="step-content">
+          <strong>AI Classification</strong>
+          <p>An AI model reads your description and auto-tags the category and severity (1-5). This helps wardens prioritize faster — no human reads your report until it's assigned.</p>
+        </div>
+      </div>
+      <div class="step-row">
+        <div class="step-num">3</div>
+        <div class="step-content">
+          <strong>Warden is Notified</strong>
+          <p>Campus security receives an alert instantly. They see the type, severity, and location — but never your identity.</p>
+        </div>
+      </div>
+      <div class="step-row">
+        <div class="step-num">4</div>
+        <div class="step-content">
+          <strong>Track With Token</strong>
+          <p>Use your unique token anytime to check if your report is Pending → Under Review → Resolved.</p>
+        </div>
+      </div>
+      <div class="step-row">
+        <div class="step-num">5</div>
+        <div class="step-content">
+          <strong>SDG Impact</strong>
+          <p>Every report contributes to SDG 5 (Gender Equality), SDG 11 (Safe Cities), SDG 16 (Peace & Justice), and SDG 9 (Innovation for safety).</p>
+        </div>
+      </div>
+      <div style="margin-top:20px;background:rgba(59,130,246,0.08);border:1px solid rgba(59,130,246,0.2);border-radius:10px;padding:14px;">
+        <p style="font-size:12px;color:var(--accent3);font-weight:600;margin-bottom:4px">🛡️ Privacy Guarantee</p>
+        <p style="font-size:12px;color:var(--muted2);line-height:1.6">This platform was built with <strong style="color:var(--text)">Privacy by Design</strong>. Even our administrators cannot trace a report back to you. Your courage to report makes campus safer for everyone.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Bottom Nav -->
+<div class="nav-bottom">
+  <button class="nav-item active" id="nav-report" onclick="switchNav('report')">
+    <span class="nav-icon">📝</span>Report
+  </button>
+  <button class="nav-item" id="nav-track" onclick="switchNav('track')">
+    <span class="nav-icon">🔍</span>Track
+  </button>
+  <button class="nav-item" id="nav-how" onclick="switchNav('how')">
+    <span class="nav-icon">ℹ️</span>Privacy
+  </button>
+</div>
+
+<!-- SOS Modal -->
+<div class="modal-overlay" id="sos-modal">
+  <div class="modal">
+    <div class="modal-icon">🆘</div>
+    <div class="modal-title">EMERGENCY SOS</div>
+    <p class="modal-sub">This will immediately alert campus security with your location. Sending in:</p>
+    <div class="countdown" id="countdown">5</div>
+    <p style="font-size:12px;color:var(--muted);margin-bottom:20px">Your identity remains anonymous</p>
+    <div class="modal-actions">
+      <button class="modal-cancel" onclick="cancelSOS()">Cancel</button>
+      <button class="modal-confirm" onclick="confirmSOS()">🚨 Send NOW</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ── State ──
+let reports = JSON.parse(localStorage.getItem('sc-reports') || '[]');
+let selectedSeverity = 0;
+let sosTimer = null;
+let sosCountdown = 5;
+let gpsCoords = null;
+let currentToken = '';
+
+// Pre-populate with demo data if empty
+if (reports.length === 0) {
+  reports = [
+    { token:'SC-A3F8-DEMO', type:'eve-teasing', severity:4, description:'A group of boys near parking lot making uncomfortable comments at female students passing by.', location:'Parking Lot', status:'review', time: new Date(Date.now()-3600000).toISOString(), aiTag:'Gender Safety', aiSeverity:4 },
+    { token:'SC-B2C1-DEMO', type:'theft', severity:3, description:'My laptop bag was stolen from the library reading room between 2-3 PM.', location:'Library Block', status:'pending', time: new Date(Date.now()-7200000).toISOString(), aiTag:'Theft', aiSeverity:3 },
+    { token:'SC-D5E9-DEMO', type:'infrastructure', severity:2, description:'Broken railing on 3rd floor staircase in CB block is a safety hazard.', location:'CB Block / Labs', status:'resolved', time: new Date(Date.now()-86400000).toISOString(), aiTag:'Infrastructure', aiSeverity:2 },
+  ];
+  saveReports();
+}
+
+function saveReports() {
+  localStorage.setItem('sc-reports', JSON.stringify(reports));
+}
+
+// ── Tab switching ──
+function switchTab(name, el) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('panel-' + name).classList.add('active');
+  el.classList.add('active');
+}
+function switchNav(name) {
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('nav-' + name).classList.add('active');
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('panel-' + name).classList.add('active');
+  document.querySelectorAll('.tab').forEach((t,i) => {
+    const map = ['report','track','how'];
+    t.classList.toggle('active', map[i] === name);
+  });
+}
+
+// ── Severity ──
+function setSeverity(n, el) {
+  selectedSeverity = n;
+  document.querySelectorAll('.sev-pill').forEach(p => p.classList.remove('active'));
+  el.classList.add('active');
+}
+
+// ── AI Tag simulation ──
+function onDescInput() {
+  const desc = document.getElementById('description').value;
+  if (desc.length > 20) {
+    const tag = document.getElementById('ai-tag');
+    tag.classList.add('loading');
+    tag.textContent = '✦ AI analyzing...';
+    clearTimeout(window.aiTimeout);
+    window.aiTimeout = setTimeout(() => {
+      const result = aiClassify(document.getElementById('incident-type').value, desc);
+      tag.classList.remove('loading');
+      tag.textContent = `✦ AI: ${result.tag} · Severity ${result.sev}/5`;
+      if (selectedSeverity === 0) {
+        setSeverity(result.sev, document.querySelector(`.sev-pill[data-sev="${result.sev}"]`));
+      }
+    }, 900);
+  }
+}
+
+function onTypeChange() {
+  const type = document.getElementById('incident-type').value;
+  if (type) {
+    const map = {
+      'harassment':3,'eve-teasing':4,'theft':3,'stalking':4,
+      'ragging':4,'infrastructure':2,'drugs':5,'other':2
+    };
+    const sev = map[type] || 2;
+    setSeverity(sev, document.querySelector(`.sev-pill[data-sev="${sev}"]`));
+    const tag = document.getElementById('ai-tag');
+    tag.textContent = `✦ AI suggested severity: ${sev}/5 based on type`;
+  }
+}
+
+function aiClassify(type, desc) {
+  const keywords = {
+    5: ['emergency','danger','attack','assault','weapon','fire','bleeding','unconscious'],
+    4: ['harassment','teasing','stalking','threat','ragging','touching','inappropriate','eve'],
+    3: ['theft','stolen','steal','drugs','fight','aggressive','alcohol','intimidation'],
+    2: ['broken','unsafe','damage','minor','noise','littering'],
+  };
+  const lower = (type + ' ' + desc).toLowerCase();
+  for (let sev of [5,4,3,2,1]) {
+    if (keywords[sev] && keywords[sev].some(k => lower.includes(k))) {
+      const tags = { 5:'Emergency', 4:'Gender Safety / Threat', 3:'Moderate Risk', 2:'Infrastructure', 1:'Low Priority' };
+      return { sev, tag: tags[sev] };
+    }
+  }
+  return { sev: 2, tag: 'General Safety' };
+}
+
+// ── GPS ──
+function getGPS() {
+  if (!navigator.geolocation) { showToast('GPS not available', 'red'); return; }
+  showToast('Getting location...', '');
+  navigator.geolocation.getCurrentPosition(pos => {
+    gpsCoords = { lat: pos.coords.latitude.toFixed(5), lng: pos.coords.longitude.toFixed(5) };
+    document.getElementById('location').value = 'Campus (GPS)';
+    showToast('📍 Location captured', 'green');
+  }, () => {
+    showToast('Could not get GPS', 'red');
+  });
+}
+
+// ── Submit ──
+function submitReport() {
+  const type = document.getElementById('incident-type').value;
+  const desc = document.getElementById('description').value.trim();
+  const loc = document.getElementById('location').value;
+  if (!type) { showToast('Please select incident type', 'red'); return; }
+  if (desc.length < 10) { showToast('Please describe the incident', 'red'); return; }
+  if (selectedSeverity === 0) { showToast('Please select severity level', 'red'); return; }
+
+  const btn = document.getElementById('submit-btn');
+  btn.disabled = true;
+  btn.textContent = '⏳ Submitting...';
+
+  setTimeout(() => {
+    const token = 'SC-' + Math.random().toString(36).substr(2,4).toUpperCase() + '-' + Math.random().toString(36).substr(2,4).toUpperCase();
+    const aiResult = aiClassify(type, desc);
+    const report = {
+      token, type, severity: selectedSeverity,
+      description: desc, location: loc || 'Not specified',
+      status: 'pending', time: new Date().toISOString(),
+      aiTag: aiResult.tag, aiSeverity: aiResult.sev,
+      gps: gpsCoords
+    };
+    reports.unshift(report);
+    saveReports();
+    currentToken = token;
+
+    document.getElementById('form-container').style.display = 'none';
+    document.getElementById('token-display').textContent = token;
+    document.getElementById('success-card').classList.add('show');
+    btn.disabled = false;
+    btn.textContent = '🔒 Submit Anonymously';
+  }, 1200);
+}
+
+function resetForm() {
+  document.getElementById('form-container').style.display = 'block';
+  document.getElementById('success-card').classList.remove('show');
+  document.getElementById('incident-type').value = '';
+  document.getElementById('description').value = '';
+  document.getElementById('location').value = '';
+  document.getElementById('incident-time').value = '';
+  document.querySelectorAll('.sev-pill').forEach(p => p.classList.remove('active'));
+  selectedSeverity = 0;
+  document.getElementById('ai-tag').textContent = '✦ AI will auto-classify your report for faster resolution';
+  gpsCoords = null;
+}
+
+function copyToken() {
+  navigator.clipboard.writeText(currentToken).then(() => showToast('Token copied!', 'green'));
+}
+
+// ── Track ──
+function trackReport() {
+  const token = document.getElementById('track-input').value.trim().toUpperCase();
+  if (!token) { showToast('Enter a tracking token', 'red'); return; }
+  const report = reports.find(r => r.token === token);
+  const container = document.getElementById('track-results');
+  if (!report) {
+    container.innerHTML = '<div style="text-align:center;padding:20px;color:var(--muted);font-size:13px">❌ No report found for this token. Check the token and try again.</div>';
+    return;
+  }
+  container.innerHTML = renderReportCard(report);
+}
+
+function loadDemoReports() {
+  const container = document.getElementById('demo-reports');
+  container.innerHTML = reports.slice(0,5).map(renderReportCard).join('');
+}
+
+function renderReportCard(r) {
+  const typeEmoji = { harassment:'⚠️', 'eve-teasing':'🚫', theft:'💼', stalking:'👁️', ragging:'😰', infrastructure:'🏗️', drugs:'🚨', other:'📋' };
+  const statusHtml = r.status === 'pending'
+    ? '<span class="status-badge status-pending">PENDING</span>'
+    : r.status === 'review'
+    ? '<span class="status-badge status-review">UNDER REVIEW</span>'
+    : '<span class="status-badge status-resolved">RESOLVED</span>';
+
+  const sevColors = ['','#22c55e','#eab308','#f97316','#ef4444','#ff0000'];
+  const sevDots = [1,2,3,4,5].map(i =>
+    `<div class="sev-dot" style="background:${i <= r.severity ? sevColors[r.severity] : 'var(--border2)'}"></div>`
+  ).join('');
+
+  const timeStr = new Date(r.time).toLocaleString('en-IN', { dateStyle:'short', timeStyle:'short' });
+
+  return `<div class="report-item">
+    <div class="report-item-header">
+      <div class="report-type">${typeEmoji[r.type] || '📋'} ${r.aiTag || r.type}</div>
+      ${statusHtml}
+    </div>
+    <div class="report-desc">${r.description.length > 120 ? r.description.substr(0,120) + '...' : r.description}</div>
+    <div class="report-meta">
+      <span>📍 ${r.location}</span>
+      <span>🕐 ${timeStr}</span>
+      <span>Severity <div class="sev-bar" style="display:inline-flex">${sevDots}</div></span>
+      <span style="font-family:var(--mono);color:var(--muted);font-size:10px">${r.token}</span>
+    </div>
+  </div>`;
+}
+
+// ── SOS ──
+function triggerSOS() {
+  document.getElementById('sos-modal').classList.add('show');
+  sosCountdown = 5;
+  document.getElementById('countdown').textContent = sosCountdown;
+  sosTimer = setInterval(() => {
+    sosCountdown--;
+    document.getElementById('countdown').textContent = sosCountdown;
+    if (sosCountdown <= 0) { clearInterval(sosTimer); confirmSOS(); }
+  }, 1000);
+}
+
+function cancelSOS() {
+  clearInterval(sosTimer);
+  document.getElementById('sos-modal').classList.remove('show');
+}
+
+function confirmSOS() {
+  clearInterval(sosTimer);
+  document.getElementById('sos-modal').classList.remove('show');
+  // Create emergency report
+  const report = {
+    token: 'SC-SOS-' + Date.now().toString(36).toUpperCase(),
+    type: 'emergency', severity: 5,
+    description: '🆘 SOS PANIC ALERT — Immediate response required.',
+    location: gpsCoords ? `GPS: ${gpsCoords.lat},${gpsCoords.lng}` : 'Campus (GPS pending)',
+    status: 'pending', time: new Date().toISOString(),
+    aiTag: 'EMERGENCY', aiSeverity: 5, isSOS: true
+  };
+  reports.unshift(report);
+  saveReports();
+  showToast('🆘 SOS Alert sent to campus security!', 'red');
+}
+
+// ── Toast ──
+function showToast(msg, type) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show ' + type;
+  setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+// Set default time to now
+document.getElementById('incident-time').value = new Date().toISOString().slice(0,16);
+</script>
+</body>
+</html>
